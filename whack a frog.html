@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Whack-A-Frog: Learn, Think, and Strike!</title>
+    <!-- Tailwind CSS for UI Layouts -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap');
+        body {
+            font-family: 'Quicksand', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-game {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Custom scrollbar for dashboard lists */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen overflow-x-hidden flex flex-col justify-between select-none">
+
+    <!-- TOP NAVIGATION & BRANDING -->
+    <header class="bg-emerald-600 border-b-4 border-emerald-700 p-4 shadow-lg flex justify-between items-center z-10 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-yellow-400 p-2 rounded-full border-2 border-white animate-bounce">
+                <span class="text-2xl">🐸</span>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-game text-white tracking-wide drop-shadow-md">Whack-A-Frog</h1>
+                <p class="text-xs text-emerald-100 hidden sm:block">Learn, Think, and Strike!</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button id="btnNavGame" class="bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-bold px-4 py-2 rounded-full transition-all border-b-4 border-yellow-600 active:border-b-0 flex items-center space-x-2 text-sm">
+                <i class="fa-solid fa-gamepad"></i> <span>Play Game</span>
+            </button>
+            <button id="btnNavDash" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-full transition-all border-b-4 border-emerald-900 active:border-b-0 flex items-center space-x-2 text-sm">
+                <i class="fa-solid fa-chalkboard-user"></i> <span>Teacher Dashboard</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN VIEWPORT CONTAINER -->
+    <main class="relative flex-grow flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+        
+        <!-- GAME SCREEN VIEW -->
+        <div id="viewGame" class="w-full max-w-5xl bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-700 relative flex flex-col aspect-video">
+            
+            <!-- HUD / Top Bar Information Overlay -->
+            <div class="absolute top-0 left-0 right-0 p-3 bg-gradient-to-b from-black/80 to-transparent flex justify-between items-center z-20 text-white font-game">
+                <div class="flex space-x-4 text-xs md:text-sm lg:text-base">
+                    <div class="bg-black/40 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/20 flex items-center space-x-2">
+                        <span class="text-yellow-400"><i class="fa-solid fa-star"></i></span>
+                        <span id="hudScore">Score: 0</span>
+                    </div>
+                    <div class="bg-black/40 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/20 flex items-center space-x-2">
+                        <span class="text-orange-400"><i class="fa-solid fa-fire"></i></span>
+                        <span id="hudCombo">Combo: 0</span>
+                    </div>
+                </div>
+                
+                <!-- Active Phase Banner Displayed in Center of HUD -->
+                <div id="hudFrenzyMode" class="hidden animate-pulse bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-900 px-4 py-1 rounded-md border-2 border-white text-xs md:text-sm uppercase tracking-widest shadow-lg">
+                    🔥 FROG FRENZY MODE x2! 🔥
+                </div>
+
+                <div class="flex space-x-4 text-xs md:text-sm lg:text-base">
+                    <div class="bg-black/40 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/20 flex items-center space-x-2">
+                        <span class="text-cyan-400"><i class="fa-solid fa-clock"></i></span>
+                        <span id="hudTimer">Time: 60s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Context Question Banner Area -->
+            <div class="absolute top-16 left-1/2 transform -translate-x-1/2 w-11/12 max-w-2xl bg-white/95 backdrop-blur shadow-2xl rounded-2xl border-b-4 border-slate-300 p-3 text-center z-20 transition-all duration-300">
+                <span id="badgeSubject" class="absolute -top-3 left-6 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white bg-indigo-600 shadow-sm">Mathematics</span>
+                <h2 id="displayQuestion" class="text-slate-800 text-base md:text-xl lg:text-2xl font-game mt-1 leading-tight">Loading active lesson prompt...</h2>
+            </div>
+
+            <!-- Core Canvas Rendering Workspace -->
+            <div class="relative w-full h-full flex-grow bg-emerald-950">
+                <canvas id="gameCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+                
+                <!-- Start / Game Over Screen Overlay UI Elements Container -->
+                <div id="gameOverlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center z-30 p-6 transition-all duration-500">
+                    
+                    <!-- MENU INITIAL STATE screen content panel -->
+                    <div id="panelWelcome" class="text-center max-w-md">
+                        <h2 class="text-4xl md:text-5xl font-game text-yellow-400 tracking-wide drop-shadow mb-2">Whack-A-Frog!</h2>
+                        <p class="text-slate-300 text-sm md:text-base mb-6">Process educational options dynamically, test accuracy streaks, and secure high-scores before time runs out!</p>
+                        
+                        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 text-left mb-6 space-y-3">
+                            <label class="block text-xs font-bold uppercase text-emerald-400 tracking-wider">Select Difficulty Level</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="setDifficulty('easy')" id="diff_easy" class="diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all">Easy</button>
+                                <button onclick="setDifficulty('medium')" id="diff_medium" class="diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-emerald-600 border-emerald-400 text-white font-black shadow-md transition-all">Medium</button>
+                                <button onclick="setDifficulty('hard')" id="diff_hard" class="diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all">Hard</button>
+                            </div>
+                        </div>
+                        
+                        <button id="btnStartGame" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-game text-xl rounded-2xl shadow-xl border-b-4 border-emerald-700 active:border-b-0 transform active:translate-y-1 transition-all">
+                            START GAME 🐸
+                        </button>
+                    </div>
+
+                    <!-- END GAME STATUS SUMMARY SCOREBOARD -->
+                    <div id="panelGameOver" class="hidden text-center max-w-lg w-full bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 shadow-2xl relative">
+                        <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 text-5xl bg-slate-800 p-4 rounded-full border-4 border-slate-700 shadow-md">🏆</div>
+                        <h2 class="text-3xl font-game text-yellow-400 mt-4 mb-1">Session Complete!</h2>
+                        <p id="lblRankTitle" class="text-emerald-400 font-bold text-lg tracking-wide uppercase mb-4">Smart Frog Hunter</p>
+                        
+                        <!-- Visual Star Performance Array -->
+                        <div id="wrapperStars" class="flex justify-center space-x-3 text-3xl mb-6 text-slate-600">
+                            <i class="fa-solid fa-star star-slot"></i>
+                            <i class="fa-solid fa-star star-slot"></i>
+                            <i class="fa-solid fa-star star-slot"></i>
+                        </div>
+
+                        <!-- Metric Analytics Row -->
+                        <div class="grid grid-cols-2 gap-4 mb-6 text-left">
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-xs text-slate-400 block uppercase font-bold">Final Score</span>
+                                <span id="summaryScore" class="text-2xl font-game text-white">0</span>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-xs text-slate-400 block uppercase font-bold">Accuracy Rating</span>
+                                <span id="summaryAccuracy" class="text-2xl font-game text-emerald-400">0%</span>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-xs text-slate-400 block uppercase font-bold">Correct Strikes</span>
+                                <span id="summaryCorrect" class="text-lg font-bold text-blue-400">0</span>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-xs text-slate-400 block uppercase font-bold">Missed Strikes</span>
+                                <span id="summaryIncorrect" class="text-lg font-bold text-rose-400">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Earned Badges Container Row -->
+                        <div class="mb-6 text-left">
+                            <span class="text-xs text-slate-400 block uppercase font-bold mb-2">Achievement Badges Earned:</span>
+                            <div id="containerBadges" class="flex flex-wrap gap-2">
+                                <!-- Dynamic insertions via setup end -->
+                            </div>
+                        </div>
+
+                        <!-- Feedback Box -->
+                        <div class="bg-emerald-950 border border-emerald-800 rounded-xl p-3 text-sm text-emerald-200 mb-6 italic">
+                            "<span id="lblFeedbackMessage">Great work! Keep practicing to improve accuracy and speed!</span>"
+                        </div>
+
+                        <button id="btnRetryGame" class="w-full py-3.5 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-game text-lg rounded-xl shadow-lg border-b-4 border-yellow-600 active:border-b-0 transform active:translate-y-1 transition-all">
+                            Play Again <i class="fa-solid fa-rotate-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TEACHER DASHBOARD CONFIGURATION INTERFACE PANEL -->
+        <div id="viewDashboard" class="hidden w-full max-w-5xl bg-slate-800 rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-700 flex flex-col md:flex-row h-[75vh]">
+            
+            <!-- Dashboard Left Column Controls Navigation -->
+            <div class="w-full md:w-64 bg-slate-900 p-4 border-b md:border-b-0 md:border-r border-slate-700 flex flex-col justify-between shrink-0">
+                <div class="space-y-1">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 px-2 mb-3">Dashboard Engine</h3>
+                    <button onclick="switchDashTab('questions')" id="tabBtn_questions" class="dash-tab-btn w-full text-left px-3 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white flex items-center space-x-2 transition-all">
+                        <i class="fa-solid fa-list-check w-5"></i> <span>Question Manager</span>
+                    </button>
+                    <button onclick="switchDashTab('settings')" id="tabBtn_settings" class="dash-tab-btn w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-800 hover:text-slate-200 flex items-center space-x-2 transition-all">
+                        <i class="fa-solid fa-sliders w-5"></i> <span>Engine Variables</span>
+                    </button>
+                    <button onclick="switchDashTab('reports')" id="tabBtn_reports" class="dash-tab-btn w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-800 hover:text-slate-200 flex items-center space-x-2 transition-all">
+                        <i class="fa-solid fa-chart-line w-5"></i> <span>Analytics & Reports</span>
+                    </button>
+                </div>
+                <div class="pt-4 border-t border-slate-800 mt-4 md:mt-0">
+                    <div class="text-xs text-slate-500">
+                        <p>Whack-A-Frog Analytics Engine</p>
+                        <p class="mt-1">v2.4.0 • Academic Build</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Content Compartment Base -->
+            <div class="flex-grow p-6 overflow-y-auto bg-slate-800/50">
+                
+                <!-- TAB PANEL A: QUESTION MANAGER SYSTEM -->
+                <div id="dashTab_questions" class="dash-panel space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-700 pb-4">
+                        <div>
+                            <h2 class="text-xl font-game text-white">Question Bank Inventory</h2>
+                            <p class="text-xs text-slate-400">Add, edit, or parse standard CSV data items inside active arrays.</p>
+                        </div>
+                        
+                        <div class="flex space-x-2 w-full sm:w-auto">
+                            <label class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer flex items-center space-x-1.5 transition-all">
+                                <i class="fa-solid fa-file-import"></i> <span>Import CSV</span>
+                                <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCSVImport(event)">
+                            </label>
+                            <button onclick="openQuestionModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition-all ml-auto sm:ml-0">
+                                <i class="fa-solid fa-plus"></i> <span>Create Prompt</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Grid Task Manager List Matrix -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-700 bg-slate-900/60">
+                        <table class="w-full text-left border-collapse text-xs md:text-sm">
+                            <thead>
+                                <tr class="bg-slate-900 border-b border-slate-700 text-slate-400 uppercase tracking-wider text-[10px] font-bold">
+                                    <th class="p-3">Subject Category</th>
+                                    <th class="p-3">Instruction Prompt / Question</th>
+                                    <th class="p-3 text-emerald-400">Correct Value</th>
+                                    <th class="p-3 text-rose-400">Incorrect Value</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyQuestions" class="divide-y divide-slate-800">
+                                <!-- Populated dynamically by build routines -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB PANEL B: GAME ENGINE ENVIRONMENT CONFIGURATIONS -->
+                <div id="dashTab_settings" class="dash-panel hidden space-y-6">
+                    <div class="border-b border-slate-700 pb-4">
+                        <h2 class="text-xl font-game text-white">Engine Configuration Variables</h2>
+                        <p class="text-xs text-slate-400">Fine tune layout counts, speed properties, and threshold scales.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Field Hole Distribution Matrix</label>
+                            <select id="cfgHolesCount" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                                <option value="6">6 Holes Layout Matrix (Spacious)</option>
+                                <option value="8">8 Holes Layout Matrix (Balanced)</option>
+                                <option value="10" selected>10 Holes Layout Matrix (Standard Default)</option>
+                                <option value="12">12 Holes Layout Matrix (Dense Challenge)</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Round Duration Limit (Seconds)</label>
+                            <input type="number" id="cfgTimeLimit" value="60" min="15" max="300" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Active Frog Generation Speed Scale</label>
+                            <select id="cfgSpeedModifier" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                                <option value="0.7">Sustained / Extended (Relaxed Classrooms)</option>
+                                <option value="1.0" selected>Standard Default Variable</option>
+                                <option value="1.4">Accelerated Pace (Reflex Testing)</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Entity Proportions on Canvas</label>
+                            <select id="cfgFrogScale" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                                <option value="0.85">Compact Targets (High Precision Required)</option>
+                                <option value="1.0" selected>Standard Layout Ratio</option>
+                                <option value="1.15">Enlarged Interface Targets (Touchscreen-TV Optimized)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 flex items-center space-x-3">
+                        <div class="text-xl text-amber-400"><i class="fa-solid fa-circle-info"></i></div>
+                        <p class="text-xs text-slate-300 leading-normal">Adjustments committed to engine properties instantly apply upon restarting subsequent playthrough rounds without reloading components.</p>
+                    </div>
+                </div>
+
+                <!-- TAB PANEL C: TRACKING & ANALYTICAL RECAP REPORT LOGIC -->
+                <div id="dashTab_reports" class="dash-panel hidden space-y-6">
+                    <div class="border-b border-slate-700 pb-4">
+                        <h2 class="text-xl font-game text-white">Student Analytics Logging Workspace</h2>
+                        <p class="text-xs text-slate-400">Review running session diagnostic records generated by local student interaction attempts.</p>
+                    </div>
+
+                    <!-- Macro Metrics Container Grid Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 text-center">
+                            <span class="text-xs text-slate-400 uppercase font-bold block mb-1">Cumulative Runs Tracked</span>
+                            <span id="repTotalRuns" class="text-3xl font-game text-white">0</span>
+                        </div>
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 text-center">
+                            <span class="text-xs text-slate-400 uppercase font-bold block mb-1">Average System Score</span>
+                            <span id="repAvgScore" class="text-3xl font-game text-yellow-400">0</span>
+                        </div>
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 text-center">
+                            <span class="text-xs text-slate-400 uppercase font-bold block mb-1">Mean Accuracy Scale</span>
+                            <span id="repAvgAccuracy" class="text-3xl font-game text-emerald-400">0%</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Historical Session Log Roll</h3>
+                        <div class="rounded-xl border border-slate-700 bg-slate-900/60 overflow-hidden text-xs">
+                            <div class="grid grid-cols-5 bg-slate-900 p-3 text-slate-400 font-bold border-b border-slate-700 uppercase tracking-widest text-[9px]">
+                                <div>Timestamp</div>
+                                <div>Score</div>
+                                <div>Accuracy</div>
+                                <div>Hit / Miss Profile</div>
+                                <div>Rank Designation</div>
+                            </div>
+                            <div id="containerReportRows" class="divide-y divide-slate-800 max-h-[25vh] overflow-y-auto">
+                                <div class="p-4 text-center text-slate-500 italic">No historical student session records captured yet. Complete a gameplay cycle to view logs here!</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER LEGAL AND ATTRIBUTION INFO SECTION -->
+    <footer class="bg-slate-950 border-t border-slate-800 px-4 py-2 text-center text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between items-center shrink-0 z-10 gap-1">
+        <p>© 2026 Academic Gamification Engine Ecosystem.</p>
+        <p>Optimized for Mobile, Tablets, Interactive Smart Boards, and Large Touch TV Displays.</p>
+    </footer>
+
+    <!-- MODAL POPUP DIALOG WINDOW: ADD NEW MANUALLY WRITTEN ACADEMIC QUESTION TEMPLATE -->
+    <div id="modalQuestion" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div class="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center">
+                <h3 class="text-base font-game text-white"><i class="fa-solid fa-circle-question text-emerald-400 mr-1.5"></i> Create Educational Prompt</h3>
+                <button onclick="closeQuestionModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="formNewQuestion" onsubmit="saveCustomQuestion(event)" class="p-4 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Subject Area</label>
+                        <select id="mqSubject" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="English">English</option>
+                            <option value="Science">Science</option>
+                            <option value="Social Studies">Social Studies</option>
+                            <option value="Languages">Languages</option>
+                            <option value="General Knowledge">General Knowledge</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Target Grade Bracket</label>
+                        <select id="mqGrade" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Kindergarten">Kindergarten</option>
+                            <option value="Grade 1-3">Grade 1-3</option>
+                            <option value="Grade 4-6" selected>Grade 4-6</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Question / Prompt String text</label>
+                    <input type="text" id="mqText" placeholder="e.g., What is the product of 7 multiplied by 8?" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-emerald-400 mb-1">Correct Answer Value</label>
+                        <input type="text" id="mqCorrect" placeholder="e.g., 56" required class="w-full bg-slate-800 border-emerald-900 rounded-lg p-2 text-xs text-emerald-200 focus:outline-none bg-emerald-950/20">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-rose-400 mb-1">Incorrect Distractor Value</label>
+                        <input type="text" id="mqIncorrect" placeholder="e.g., 49" required class="w-full bg-slate-800 border-rose-900 rounded-lg p-2 text-xs text-rose-200 focus:outline-none bg-rose-950/20">
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800 flex justify-end space-x-2">
+                    <button type="button" onclick="closeQuestionModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-bold transition-all">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all shadow-md">Inject Prompt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- OPTIONAL OPT-IN EXTRA DETAILS ACCORDION COMPONENT -->
+    <div class="max-w-5xl w-full mx-auto px-4 mb-4 mt-2 shrink-0">
+        <Accordion>
+            <AccordionItem title="System Architecture & Advanced Mechanics Overview">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    This build runs on an isolated HTML5 2D Canvas matrix optimized to run at full display refresh speeds. The 10-hole system relies on an unpredictable variable clock to check if array holes are vacant before prompting frog animations.
+                </p>
+                <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300">
+                    <div>
+                        <strong>🎯 Combo Streak Rewards Matrix:</strong>
+                        <ul class="list-disc list-inside ml-1 text-slate-400 mt-1 space-y-0.5">
+                            <li>3 Correct Strikes: +20 Point Multiplier Bonus</li>
+                            <li>5 Correct Strikes: +50 Point Mega-Streak Reward</li>
+                            <li>10 Correct Strikes: Activates <em>Frog Frenzy Mode</em> (Double point scalars and faster respawn intervals).</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <strong>📊 Analytical Grading Index Mapping:</strong>
+                        <ul class="list-disc list-inside ml-1 text-slate-400 mt-1 space-y-0.5">
+                            <li>Accuracy &ge; 85% with High Score: 3 Stars ⭐⭐⭐ [Frog Champion]</li>
+                            <li>Accuracy between 50% and 85%: 2 Stars ⭐⭐ [Smart Hunter]</li>
+                            <li>Accuracy under 50%: 1 Star ⭐ [Beginner Catcher]</li>
+                        </ul>
+                    </div>
+                </div>
+            </AccordionItem>
+        </Accordion>
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC CORE ENGINE -->
+    <script>
+        // GLOBAL DATA STRUCTURE MANAGEMENT: QUESTIONS STORAGE REPOSITORY ARRAY
+        let questionBank = [
+            { id: 1, subject: "Mathematics", grade: "Grade 1-3", text: "What is 15 + 24?", correct: "39", incorrect: "33" },
+            { id: 2, subject: "Mathematics", grade: "Grade 4-6", text: "Solve for x: 3x - 7 = 14", correct: "7", incorrect: "9" },
+            { id: 3, subject: "English", grade: "Grade 1-3", text: "Identify the noun in this sequence:", correct: "Frog", incorrect: "Leaps" },
+            { id: 4, subject: "English", grade: "Grade 4-6", text: "Which word is a synonym of 'Meticulous'?", correct: "Careful", incorrect: "Careless" },
+            { id: 5, subject: "Science", grade: "Grade 1-3", text: "Which celestial body provides heat and daylight?", correct: "The Sun", incorrect: "The Moon" },
+            { id: 6, subject: "Science", grade: "Grade 4-6", text: "What compound represents H2O?", correct: "Water", incorrect: "Hydrogen Peroxide" },
+            { id: 7, subject: "Social Studies", grade: "Grade 4-6", text: "Which continent contains the Amazon Rainforest?", correct: "South America", incorrect: "Africa" },
+            { id: 8, subject: "Languages", grade: "Kindergarten", text: "Which letter comes directly after 'P'?", correct: "Q", incorrect: "O" },
+            { id: 9, subject: "General Knowledge", grade: "Grade 4-6", text: "How many legs does a standard arachnid possess?", correct: "8", incorrect: "6" }
+        ];
+
+        // SESSION PERSISTENCE ARRAYS
+        let analyticsReportsLog = [];
+        
+        // ENGINE EXECUTION RUNTIME CONTROLS VARIABLES STATE MACHINE
+        let gameState = {
+            currentScore: 0,
+            comboCount: 0,
+            totalStrikesAttempted: 0,
+            correctStrikesCount: 0,
+            timeRemaining: 60,
+            difficulty: 'medium',
+            activeQuestion: null,
+            isGameRunning: false,
+            frenzyModeActive: false,
+            frenzyTimer: 0,
+            gameTimerInterval: null,
+            holesArray: [],
+            frogsArray: [],
+            particlesArray: [],
+            animationFrameId: null,
+            lastFrogSpawnTimestamp: 0,
+            spawnThrottleInterval: 1400 // Unit milliseconds, alters dynamically on difficulty selection
+        };
+
+        // CANVAS DEFINITIONS REFS
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // VIDEO BACKGROUND ENGINE HOOK
+        const backgroundVideo = document.createElement('video');
+        backgroundVideo.src = "https://res.cloudinary.com/dukvdvfro/video/upload/v1780554298/Untitled_design_41_wgznkj.mp4";
+        backgroundVideo.muted = true;
+        backgroundVideo.loop = true;
+        backgroundVideo.playsInline = true;
+        backgroundVideo.setAttribute('webkit-playsinline', 'true');
+        
+        // Ensure seamless frame updates from hidden video source
+        backgroundVideo.addEventListener('canplaythrough', () => {
+            if(gameState.isGameRunning) backgroundVideo.play().catch(e => console.log("Auto-play blocked, waiting step."));
+        });
+
+        // DIFFICULTY PROFILE LOOKUPS MATRIX
+        const difficultySettingsLookup = {
+            easy: { speedFactor: 0.7, spawnInterval: 2000, timerScale: 75, textBonusSize: 2 },
+            medium: { speedFactor: 1.0, spawnInterval: 1400, timerScale: 60, textBonusSize: 0 },
+            hard: { speedFactor: 1.4, spawnInterval: 800, timerScale: 45, textBonusSize: -2 }
+        };
+
+        // RUNTIME HOLE MATRIX NODE MAP OBJECT DEFINITION
+        class FieldHole {
+            constructor(id, xPercent, yPercent) {
+                this.id = id;
+                this.xPercent = xPercent; // Normalized scaling position coordinate
+                this.yPercent = yPercent;
+                this.baseRadiusX = 55;
+                this.baseRadiusY = 22;
+            }
+
+            getAbsoluteCoordinates(canvasWidth, canvasHeight) {
+                return {
+                    x: (this.xPercent / 100) * canvasWidth,
+                    y: (this.yPercent / 100) * canvasHeight,
+                    rx: this.baseRadiusX * parseFloat(document.getElementById('cfgFrogScale').value),
+                    ry: this.baseRadiusY * parseFloat(document.getElementById('cfgFrogScale').value)
+                };
+            }
+
+            render(canvasWidth, canvasHeight) {
+                const geo = this.getAbsoluteCoordinates(canvasWidth, canvasHeight);
+                
+                // Draw subterranean background cavity space
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(geo.x, geo.y, geo.rx, geo.ry, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#143d28';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#0a2416';
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // FROG OBJECT ENTITY ENGINE DEFINITION
+        class TargetFrog {
+            constructor(holeInstance, isCorrectAnswer, textLabelValue) {
+                this.hole = holeInstance;
+                this.isCorrect = isCorrectAnswer;
+                this.label = textLabelValue;
+                this.state = 'emerging'; // emerging -> active -> escaping -> dead
+                this.progress = 0;       // Scale tracking range (0.0 fully hidden inside hole to 1.0 peak maximum height)
+                this.lifeTimer = 0;
+                this.maxLifetime = this.calculateLifetime();
+                this.colorHue = isCorrectAnswer ? 135 : 25; // Distinguish correct/incorrect frogs by tint variations
+                this.shakeOffset = 0;
+                this.isGolden = gameState.frenzyModeActive && isCorrectAnswer && Math.random() < 0.35;
+                
+                if(this.isGolden) {
+                    this.label = `⭐ ${textLabelValue} ⭐`;
+                }
+            }
+
+            calculateLifetime() {
+                const base = 2500; // Base milliseconds visibility lifecycle
+                const factor = difficultySettingsLookup[gameState.difficulty].speedFactor;
+                return (base / factor) * (gameState.frenzyModeActive ? 0.65 : 1.0);
+            }
+
+            update(deltaTimeMs) {
+                if (this.state === 'emerging') {
+                    this.progress += deltaTimeMs / 250; // Pop up time setup acceleration duration
+                    if (this.progress >= 1.0) {
+                        this.progress = 1.0;
+                        this.state = 'active';
+                    }
+                } else if (this.state === 'active') {
+                    this.lifeTimer += deltaTimeMs;
+                    if (this.lifeTimer >= this.maxLifetime) {
+                        this.state = 'escaping';
+                    }
+                } else if (this.state === 'escaping') {
+                    this.progress -= deltaTimeMs / 300; // Slip time back inside base module
+                    if (this.progress <= 0.0) {
+                        this.progress = 0.0;
+                        this.state = 'dead';
+                    }
+                } else if (this.state === 'dizzy') {
+                    this.shakeOffset = Math.sin(Date.now() * 0.05) * 5;
+                    this.progress -= deltaTimeMs / 600; 
+                    if (this.progress <= 0.0) {
+                        this.progress = 0.0;
+                        this.state = 'dead';
+                    }
+                } else if (this.state === 'splatted') {
+                    this.progress -= deltaTimeMs / 200;
+                    if (this.progress <= 0.0) {
+                        this.progress = 0.0;
+                        this.state = 'dead';
+                    }
+                }
+            }
+
+            render(canvasWidth, canvasHeight) {
+                const holeGeo = this.hole.getAbsoluteCoordinates(canvasWidth, canvasHeight);
+                const globalScale = parseFloat(document.getElementById('cfgFrogScale').value);
+                const sizeRadius = 45 * globalScale * this.progress;
+                
+                if (sizeRadius <= 0) return;
+
+                // Adjust vertical translation height based on entry tracking profile offset
+                const targetY = holeGeo.y - (30 * globalScale * this.progress) + (this.state === 'splatted' ? 15 : 0);
+                const targetX = holeGeo.x + this.shakeOffset;
+
+                ctx.save();
+                
+                // Construct rendering mask boundaries relative to standard hole ellipse dimensions
+                ctx.beginPath();
+                ctx.ellipse(holeGeo.x, holeGeo.y + 2, holeGeo.rx + 2, holeGeo.ry + 8, 0, Math.PI, 0, false);
+                ctx.lineTo(holeGeo.x + holeGeo.rx, 0);
+                ctx.lineTo(holeGeo.x - holeGeo.rx, 0);
+                ctx.closePath();
+                ctx.clip();
+
+                // Setup Frog Fill Colors
+                let primaryColor = `hsl(${this.colorHue}, 75%, 45%)`;
+                let accentColor = `hsl(${this.colorHue}, 80%, 30%)`;
+                
+                if (this.isGolden) {
+                    primaryColor = '#fbbf24'; // Golden Amber Core Tint Hex
+                    accentColor = '#d97706';
+                }
+                if (this.state === 'dizzy') {
+                    primaryColor = '#94a3b8'; // Slate Neutralized Confused State
+                    accentColor = '#475569';
+                }
+
+                // Render main frog structural circular body profile
+                ctx.beginPath();
+                ctx.arc(targetX, targetY, sizeRadius, 0, Math.PI * 2);
+                ctx.fillStyle = primaryColor;
+                ctx.strokeStyle = accentColor;
+                ctx.lineWidth = 3;
+                ctx.fill();
+                ctx.stroke();
+
+                // Eyes Rendering Layout Node Array
+                const eyeOffset = sizeRadius * 0.45;
+                const eyeRadius = sizeRadius * 0.28;
+                
+                // Left Eye Backing
+                ctx.beginPath();
+                ctx.arc(targetX - eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius, 0, Math.PI * 2);
+                ctx.fillStyle = primaryColor;
+                ctx.fill();
+                ctx.stroke();
+                
+                // Right Eye Backing
+                ctx.beginPath();
+                ctx.arc(targetX + eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius, 0, Math.PI * 2);
+                ctx.fillStyle = primaryColor;
+                ctx.fill();
+                ctx.stroke();
+
+                // Innermost Pupil Center Nodes Matrix
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(targetX - eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius * 0.6, 0, Math.PI * 2);
+                ctx.arc(targetX + eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                if(this.state === 'dizzy') {
+                    // Draw dizzy cross pupils
+                    ctx.font = `${eyeRadius * 1.2}px Arial`;
+                    ctx.fillText("x", targetX - eyeOffset - (eyeRadius*0.3), targetY - sizeRadius + (eyeRadius * 0.8));
+                    ctx.fillText("x", targetX + eyeOffset - (eyeRadius*0.3), targetY - sizeRadius + (eyeRadius * 0.8));
+                } else {
+                    ctx.arc(targetX - eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius * 0.3, 0, Math.PI * 2);
+                    ctx.arc(targetX + eyeOffset, targetY - sizeRadius + (eyeRadius * 0.5), eyeRadius * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Mouth Expression Logic Controller
+                ctx.beginPath();
+                if (this.state === 'splatted') {
+                    // Straight Line expression
+                    ctx.moveTo(targetX - (sizeRadius * 0.4), targetY + (sizeRadius * 0.2));
+                    ctx.lineTo(targetX + (sizeRadius * 0.4), targetY + (sizeRadius * 0.2));
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                } else if(this.state === 'dizzy') {
+                    // Wavy Line Expression
+                    ctx.font = `${sizeRadius * 0.5}px Arial`;
+                    ctx.fillText("~", targetX - (sizeRadius * 0.15), targetY + (sizeRadius * 0.3));
+                } else {
+                    // Happy Smile curvature path arc
+                    ctx.arc(targetX, targetY + (sizeRadius * 0.1), sizeRadius * 0.4, 0, Math.PI, false);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+
+                ctx.restore(); // Drop dynamic tracking mask safety frame containment
+
+                // Render Answer text directly above the frog's head, unclipped
+                if (this.progress > 0.35) {
+                    ctx.save();
+                    const fontModifier = difficultySettingsLookup[gameState.difficulty].textBonusSize;
+                    const computedFontSize = Math.max(11, Math.min(20, (canvasWidth * 0.02) + fontModifier));
+                    
+                    ctx.font = `bold ${computedFontSize}px Quicksand, sans-serif`;
+                    ctx.textAlign = 'center';
+                    
+                    // Shadow text backing setup for readability overlays
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                    const textPaddingWidth = ctx.measureText(this.label).width + 14;
+                    const textBlockHeight = computedFontSize + 8;
+                    
+                    ctx.beginPath();
+                    ctx.roundRect(targetX - (textPaddingWidth / 2), targetY - sizeRadius - textBlockHeight, textPaddingWidth, textBlockHeight, 8);
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = this.isGolden ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(this.label, targetX, targetY - sizeRadius - (textBlockHeight / 2) + (computedFontSize / 3.2));
+                    ctx.restore();
+                }
+            }
+
+            checkHit(clickX, clickY, canvasWidth, canvasHeight) {
+                if (this.state !== 'active' && this.state !== 'emerging') return false;
+                
+                const holeGeo = this.hole.getAbsoluteCoordinates(canvasWidth, canvasHeight);
+                const globalScale = parseFloat(document.getElementById('cfgFrogScale').value);
+                const sizeRadius = 45 * globalScale * this.progress;
+                const targetY = holeGeo.y - (30 * globalScale * this.progress);
+                
+                // Calculate distance formula hyp
+                const dx = clickX - holeGeo.x;
+                const dy = clickY - targetY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                return distance <= (sizeRadius + 15); // Includes extra touch padding area
+            }
+        }
+
+        // FLOATING EXPLOSIONS AND TEXT PARTICLES COMPONENT SYSTEM
+        class RenderParticle {
+            constructor(x, y, type, color, payloadText = '') {
+                this.x = x;
+                this.y = y;
+                this.type = type; // text | star
+                this.color = color;
+                this.text = payloadText;
+                this.life = 1.0; // Decay life percentage tracking
+                this.vx = (Math.random() - 0.5) * 3;
+                this.vy = type === 'text' ? -1.8 : (Math.random() - 0.5) * 4 - 2;
+                this.alpha = 1.0;
+            }
+
+            update(deltaTimeMs) {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= deltaTimeMs / (this.type === 'text' ? 1200 : 600);
+                this.alpha = Math.max(0, this.life);
+            }
+
+            render() {
+                if (this.life <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+
+                if (this.type === 'text') {
+                    ctx.font = 'bold 24px Fredoka One, sans-serif';
+                    ctx.fillStyle = this.color;
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 3;
+                    ctx.textAlign = 'center';
+                    ctx.strokeText(this.text, this.x, this.y);
+                    ctx.fillText(this.text, this.x, this.y);
+                } else if (this.type === 'star') {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 4 * this.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // INTERACTION INTERFACE ACTION FUNCTION: WHACK HIT LOGIC PROCESSOR
+        function handleBoardStrike(event) {
+            if (!gameState.isGameRunning) return;
+
+            // Normalize coordinate system mapping onto scaling target canvas element layout bounds
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+
+            if (event.touches && event.touches.length > 0) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (clientX - rect.left) * scaleX;
+            const clickY = (clientY - rect.top) * scaleY;
+
+            let hitRegistered = false;
+
+            for (let i = 0; i < gameState.frogsArray.length; i++) {
+                let frog = gameState.frogsArray[i];
+                if (frog.checkHit(clickX, clickY, canvas.width, canvas.height)) {
+                    hitRegistered = true;
+                    executeFrogImpact(frog, clickX, clickY);
+                    break; 
+                }
+            }
+
+            // Optional visual tap feedback star burst array injection directly onto position space
+            if(!hitRegistered) {
+                createSplashParticlesArray(clickX, clickY, '#94a3b8', 4);
+            }
+        }
+
+        // TRIGGER CONSEQUENCE AND POINT SCALAR RUNTIMES
+        function executeFrogImpact(frog, hitX, hitY) {
+            gameState.totalStrikesAttempted++;
+
+            if (frog.isCorrect) {
+                // Correct Target Impact Route
+                frog.state = 'splatted';
+                gameState.correctStrikesCount++;
+                gameState.comboCount++;
+                
+                let assignedPoints = 10;
+                let textFeedback = "+10";
+
+                // Process Streak Bonus Milestones Accruals
+                if (gameState.comboCount === 3) {
+                    assignedPoints += 20;
+                    textFeedback = "Combo +20!";
+                    triggerTextParticle(hitX, hitY - 25, 'Combo! 🔥', '#f59e0b');
+                } else if (gameState.comboCount === 5) {
+                    assignedPoints += 50;
+                    textFeedback = "Mega Bonus +50!";
+                    triggerTextParticle(hitX, hitY - 25, 'Unstoppable!! ⚡', '#ec4899');
+                } else if (gameState.comboCount >= 10 && !gameState.frenzyModeActive) {
+                    activateFrogFrenzyTrigger();
+                }
+
+                if (gameState.frenzyModeActive) {
+                    assignedPoints *= 2; // Double Score Multipliers Enabled
+                }
+                if (frog.isGolden) {
+                    assignedPoints += 40;
+                    textFeedback = `GOLDEN VALUE! ${textFeedback}`;
+                }
+
+                gameState.currentScore += assignedPoints;
+                triggerTextParticle(hitX, hitY, textFeedback, frog.isGolden ? '#fbbf24' : '#4ade80');
+                createSplashParticlesArray(hitX, hitY, '#22c55e', 12);
+                
+                // Audio Simulation Event logs
+                console.log("🔊 PLAY SOUND: Correct Splat Effect Match");
+
+                // Immediately advance academic prompt setup to avoid latency delays if desired
+                scrambleCycleNextQuestion();
+
+            } else {
+                // Erroneous Distractor Impact Route
+                frog.state = 'dizzy';
+                gameState.comboCount = 0; // Terminate Combo Streaks instantly
+                gameState.currentScore = Math.max(0, gameState.currentScore - 5);
+                
+                triggerTextParticle(hitX, hitY, "-5", '#f43f5e');
+                createSplashParticlesArray(hitX, hitY, '#ef4444', 8);
+
+                console.log("🔊 PLAY SOUND: Mistake Buzz Sound Track");
+            }
+
+            refreshHUDDisplays();
+        }
+
+        // EMIT AND POPULATE GRAPHICAL ENGINE PARTICLE ARRAYS
+        function triggerTextParticle(x, y, message, color) {
+            gameState.particlesArray.push(new RenderParticle(x, y, 'text', color, message));
+        }
+
+        function createSplashParticlesArray(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                gameState.particlesArray.push(new RenderParticle(x, y, 'star', color));
+            }
+        }
+
+        // TRIGGER SPECIAL EXTENDED STATE: FRENZY MODE
+        function activateFrogFrenzyTrigger() {
+            gameState.frenzyModeActive = true;
+            gameState.frenzyTimer = 8; // Duration parameters
+            document.getElementById('hudFrenzyMode').classList.remove('hidden');
+            triggerTextParticle(canvas.width / 2, canvas.height / 2, "FRENZY MODE ENGAGED!", '#f59e0b');
+            console.log("🔊 PLAY SOUND: Frenzy Mode Celebration Alert Horn");
+        }
+
+        // CONSTRUCT MATRIX HOLES GRID COORDINATES DYNAMICALLY BASED ON DROPDOWN SELECTIONS
+        function reinitializeHolesLayoutGrid() {
+            gameState.holesArray = [];
+            const targetCount = parseInt(document.getElementById('cfgHolesCount').value);
+            
+            // Generate rows configuration matrix programmatically
+            if (targetCount === 6) {
+                // 2 Rows by 3 Columns Layout Pattern
+                const points = [
+                    {x:25, y:45}, {x:50, y:45}, {x:75, y:45},
+                    {x:20, y:75}, {x:50, y:75}, {x:80, y:75}
+                ];
+                points.forEach((p, i) => gameState.holesArray.push(new FieldHole(i, p.x, p.y)));
+            } else if(targetCount === 8) {
+                const points = [
+                    {x:20, y:40}, {x:40, y:40}, {x:60, y:40}, {x:80, y:40},
+                    {x:15, y:75}, {x:38, y:75}, {x:62, y:75}, {x:85, y:75}
+                ];
+                points.forEach((p, i) => gameState.holesArray.push(new FieldHole(i, p.x, p.y)));
+            } else {
+                // 10 or 12 Standard Standard Alternating Staggered Offset Arrays Matrix default structures
+                const rowsCount = 3;
+                let indexCounter = 0;
+                for (let r = 0; r < rowsCount; r++) {
+                    const rowYPercent = 42 + (r * 18); // Layout vertical tier stacking spacing
+                    const itemsInRow = r % 2 === 0 ? 3 : 4;
+                    const stepSize = 100 / (itemsInRow + 1);
+                    
+                    for (let c = 1; c <= itemsInRow; c++) {
+                        if (indexCounter >= targetCount) break;
+                        const rowXPercent = stepSize * c + ((Math.random() - 0.5) * 3); // Light variance randomness
+                        gameState.holesArray.push(new FieldHole(indexCounter, rowXPercent, rowYPercent));
+                        indexCounter++;
+                    }
+                }
+            }
+        }
+
+        // GENERATION DISPATCH ENGINE: SPAWN PREDICTIVE ENTITIES AT DISCRETE INTERVALS
+        function attemptSpawnFrogCycle(currentTimestamp) {
+            const currentThrottleSetting = difficultySettingsLookup[gameState.difficulty].spawnInterval * parseFloat(document.getElementById('cfgSpeedModifier').value);
+            const relativeInterval = gameState.frenzyModeActive ? currentThrottleSetting * 0.45 : currentThrottleSetting;
+
+            if (currentTimestamp - gameState.lastFrogSpawnTimestamp >= relativeInterval) {
+                // Isolate currently vacant holes tracking states to verify distribution patterns
+                const activeHoleIdsSet = new Set(gameState.frogsArray.filter(f => f.state !== 'dead').map(f => f.hole.id));
+                const eligibleVacantHoles = gameState.holesArray.filter(h => !activeHoleIdsSet.has(h.id));
+
+                if (eligibleVacantHoles.length > 0) {
+                    // Extract random vacant item block target
+                    const selectedHole = eligibleVacantHoles[Math.floor(Math.random() * eligibleVacantHoles.length)];
+                    
+                    // Enforce structural prompt parameters instruction logic constraints rule: 5 Correct / 5 Incorrect split sequence validation
+                    // Randomize answer selection status profiles
+                    const determineCorrectFlag = Math.random() < 0.5;
+                    const textLabelValue = determineCorrectFlag ? gameState.activeQuestion.correct : gameState.activeQuestion.incorrect;
+
+                    gameState.frogsArray.push(new TargetFrog(selectedHole, determineCorrectFlag, textLabelValue));
+                    gameState.lastFrogSpawnTimestamp = currentTimestamp;
+                }
+            }
+        }
+
+        // CORE LOOP TICK CHRONOMETER ROUTINES
+        let lastTimeFrameMark = 0;
+        function executeEngineFrameLoop(timestamp) {
+            if (!gameState.isGameRunning) return;
+            
+            if (!lastTimeFrameMark) lastTimeFrameMark = timestamp;
+            const elapsedDeltaTimeMs = timestamp - lastTimeFrameMark;
+            lastTimeFrameMark = timestamp;
+
+            // Clear framework drawing layer pixels
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // RENDER LOOP STEP A: Background canvas video frame projection rendering layer
+            if (backgroundVideo.readyState >= 2) {
+                ctx.drawImage(backgroundVideo, 0, 0, canvas.width, canvas.height);
+            } else {
+                // Fallback procedural solid swamp gradient if resource loading delays occur
+                let fillGradientFallback = ctx.createLinearGradient(0,0,0,canvas.height);
+                fillGradientFallback.addColorStop(0, '#115e59');
+                fillGradientFallback.addColorStop(1, '#064e3b');
+                ctx.fillStyle = fillGradientFallback;
+                ctx.fillRect(0,0, canvas.width, canvas.height);
+            }
+
+            // RENDER LOOP STEP B: Ground Hole Cavities Backdrop Structures Array
+            gameState.holesArray.forEach(holeInstance => holeInstance.render(canvas.width, canvas.height));
+
+            // RENDER LOOP STEP C: Perform State Mutations on Active Entities
+            attemptSpawnFrogCycle(timestamp);
+
+            // Filters and updates internal states sequentially
+            gameState.frogsArray = gameState.frogsArray.filter(frog => {
+                frog.update(elapsedDeltaTimeMs);
+                frog.render(canvas.width, canvas.height);
+                return frog.state !== 'dead';
+            });
+
+            // RENDER LOOP STEP D: Update and draw explosion star burst tracking structures
+            gameState.particlesArray = gameState.particlesArray.filter(particle => {
+                particle.update(elapsedDeltaTimeMs);
+                particle.render();
+                return particle.life > 0;
+            });
+
+            // Cascade scheduling loops sequence
+            gameState.animationFrameId = requestAnimationFrame(executeEngineFrameLoop);
+        }
+
+        // REROUTE CORE LESSON BANNER DISPLAY PROMPTS FROM ACTIVE QUESTIONS MATRIX
+        function scrambleCycleNextQuestion() {
+            if(questionBank.length === 0) return;
+            
+            const currentSelectionIdx = Math.floor(Math.random() * questionBank.length);
+            gameState.activeQuestion = questionBank[currentSelectionIdx];
+
+            // Render text properties onto frontend DOM components nodes elements
+            document.getElementById('badgeSubject').innerText = gameState.activeQuestion.subject;
+            document.getElementById('displayQuestion').innerText = gameState.activeQuestion.text;
+        }
+
+        // RUNTIME COMPONENT HUD VALUE SYNCHRONIZERS
+        function refreshHUDDisplays() {
+            document.getElementById('hudScore').innerText = `Score: ${gameState.currentScore}`;
+            document.getElementById('hudCombo').innerText = `Combo: ${gameState.comboCount}`;
+            document.getElementById('hudTimer').innerText = `Time: ${gameState.timeRemaining}s`;
+        }
+
+        // SET GAME DIFFICULTY
+        function setDifficulty(level) {
+            gameState.difficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.className = "diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600 transition-all";
+            });
+            
+            const activeBtn = document.getElementById(`diff_${level}`);
+            if(level === 'easy') activeBtn.className = "diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-blue-600 border-blue-400 text-white font-black shadow-md transition-all";
+            if(level === 'medium') activeBtn.className = "diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-emerald-600 border-emerald-400 text-white font-black shadow-md transition-all";
+            if(level === 'hard') activeBtn.className = "diff-btn py-2 text-xs font-bold rounded-lg border-2 bg-rose-600 border-rose-400 text-white font-black shadow-md transition-all";
+        }
+
+        // INITIALIZE RUNTIME CLOCK LIFECYCLES IN SECONDS
+        function initiateGameCountdownChronometer() {
+            gameState.gameTimerInterval = setInterval(() => {
+                if (!gameState.isGameRunning) return;
+                
+                gameState.timeRemaining--;
+
+                // Evaluate Frenzy conditions duration countdowns
+                if (gameState.frenzyModeActive) {
+                    gameState.frenzyTimer--;
+                    if(gameState.frenzyTimer <= 0) {
+                        gameState.frenzyModeActive = false;
+                        document.getElementById('hudFrenzyMode').classList.add('hidden');
+                    }
+                }
+
+                if (gameState.timeRemaining <= 0) {
+                    executeSessionTerminationRoutine();
+                }
+
+                refreshHUDDisplays();
+            }, 1000);
+        }
+
+        // SHUTDOWN ACTIVE GAMEPLAY CONTROLLERS AND LOG METRIC ARRAYS
+        function executeSessionTerminationRoutine() {
+            gameState.isGameRunning = false;
+            clearInterval(gameState.gameTimerInterval);
+            cancelAnimationFrame(gameState.animationFrameId);
+            backgroundVideo.pause();
+
+            // Calculate operational accurate processing formulas scales
+            const accuracyPercentage = gameState.totalStrikesAttempted > 0 
+                ? Math.round((gameState.correctStrikesCount / gameState.totalStrikesAttempted) * 100) 
+                : 0;
+
+            // Generate contextual star performance rankings based on correctness and accuracy limits
+            let earnedStarsCount = 1;
+            let titleDesignation = 'Beginner Frog Catcher';
+            let feedbackText = 'Keep practicing your timing and accuracy to scale performance scores up!';
+
+            if (accuracyPercentage >= 85 && gameState.currentScore >= 120) {
+                earnedStarsCount = 3;
+                titleDesignation = 'Whack-A-Frog Champion';
+                feedbackText = 'Exceptional processing velocity! Perfect academic execution across the board.';
+            } else if (accuracyPercentage >= 50 && gameState.currentScore >= 50) {
+                earnedStarsCount = 2;
+                titleDesignation = 'Smart Frog Hunter';
+                feedbackText = 'Solid focus and speed metrics! Review distractor layouts to secure the top rank next attempt.';
+            }
+
+            // Append badge rewards dynamically depending on high performance actions achieved
+            let earnedBadgesArr = [];
+            if (accuracyPercentage >= 90 && gameState.correctStrikesCount >= 10) earnedBadgesArr.push({name: 'Accuracy Expert', color: 'bg-emerald-600'});
+            if (gameState.comboCount >= 6 || gameState.correctStrikesCount > 15) earnedBadgesArr.push({name: 'Speed Master', color: 'bg-amber-500'});
+            if (gameState.currentScore >= 150) earnedBadgesArr.push({name: 'Frog King', color: 'bg-purple-600'});
+            
+            // Contextual Fallback based on Subject Category types
+            if (gameState.activeQuestion && gameState.correctStrikesCount >= 3) {
+                if(gameState.activeQuestion.subject === 'Mathematics') earnedBadgesArr.push({name: 'Math Hero', color: 'bg-indigo-600'});
+                else if(gameState.activeQuestion.subject === 'Science') earnedBadgesArr.push({name: 'Science Explorer', color: 'bg-teal-600'});
+                else earnedBadgesArr.push({name: 'Reading Champion', color: 'bg-sky-600'});
+            }
+
+            // Write output states to End Screen HTML Nodes
+            document.getElementById('lblRankTitle').innerText = titleDesignation;
+            document.getElementById('summaryScore').innerText = gameState.currentScore;
+            document.getElementById('summaryAccuracy').innerText = `${accuracyPercentage}%`;
+            document.getElementById('summaryCorrect').innerText = gameState.correctStrikesCount;
+            document.getElementById('summaryIncorrect').innerText = gameState.totalStrikesAttempted - gameState.correctStrikesCount;
+            document.getElementById('lblFeedbackMessage').innerText = feedbackText;
+
+            // Render star arrays on vector UI
+            const starNodes = document.querySelectorAll('.star-slot');
+            starNodes.forEach((node, index) => {
+                if (index < earnedStarsCount) {
+                    node.className = "fa-solid fa-star star-slot text-yellow-400 drop-shadow animate-bounce";
+                } else {
+                    node.className = "fa-solid fa-star star-slot text-slate-700";
+                }
+            });
+
+            // Populate text badges block array structures
+            const badgeWrapper = document.getElementById('containerBadges');
+            badgeWrapper.innerHTML = '';
+            if(earnedBadgesArr.length === 0) {
+                badgeWrapper.innerHTML = `<span class="text-xs text-slate-500 italic">No historical badges unlocked this session run. Try again!</span>`;
+            } else {
+                earnedBadgesArr.forEach(badge => {
+                    badgeWrapper.innerHTML += `<span class="${badge.color} text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">${badge.name}</span>`;
+                });
+            }
+
+            // Save metrics parameters snapshot into local historical analytics repository array
+            const loggingRecord = {
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                score: gameState.currentScore,
+                accuracy: `${accuracyPercentage}%`,
+                breakdown: `${gameState.correctStrikesCount} / ${gameState.totalStrikesAttempted - gameState.correctStrikesCount}`,
+                rank: titleDesignation
+            };
+            analyticsReportsLog.unshift(loggingRecord); // Enqueue item at index head boundaries
+            regenerateReportsDashboardRows();
+
+            // Toggle screens panels view structures visibility properties
+            document.getElementById('panelWelcome').classList.add('hidden');
+            document.getElementById('panelGameOver').classList.remove('hidden');
+            document.getElementById('gameOverlay').classList.remove('hidden');
+        }
+
+        // TRIGGER INITIATION LAUNCH SEQUENCE DEFAULTS
+        function launchActiveGameplayCycle() {
+            // Read configured variables adjustments parameter controls sets from engine rules panel components
+            gameState.currentScore = 0;
+            gameState.comboCount = 0;
+            gameState.totalStrikesAttempted = 0;
+            gameState.correctStrikesCount = 0;
+            gameState.frenzyModeActive = false;
+            gameState.frogsArray = [];
+            gameState.particlesArray = [];
+            lastTimeFrameMark = 0;
+            
+            const targetTimeCap = parseInt(document.getElementById('cfgTimeLimit').value);
+            gameState.timeRemaining = isNaN(targetTimeCap) ? 60 : targetTimeCap;
+
+            document.getElementById('hudFrenzyMode').classList.add('hidden');
+            document.getElementById('gameOverlay').classList.add('hidden');
+            
+            reinitializeHolesLayoutGrid();
+            scrambleCycleNextQuestion();
+            refreshHUDDisplays();
+
+            gameState.isGameRunning = true;
+            
+            // Loop Video Stream Core assets
+            backgroundVideo.play().catch(err => console.log("Video rendering frame context safe hook handled."));
+            
+            gameState.animationFrameId = requestAnimationFrame(executeEngineFrameLoop);
+            initiateGameCountdownChronometer();
+        }
+
+        // TAB VIEW SWITCH ENGINE FOR TEACHER DASHBOARD SUBELEMENTS
+        function switchDashTab(targetTabId) {
+            document.querySelectorAll('.dash-panel').forEach(panel => panel.classList.add('hidden'));
+            document.querySelectorAll('.dash-tab-btn').forEach(btn => {
+                btn.className = "dash-tab-btn w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-800 hover:text-slate-200 flex items-center space-x-2 transition-all";
+            });
+
+            document.getElementById(`dashTab_${targetTabId}`).classList.remove('hidden');
+            document.getElementById(`tabBtn_${targetTabId}`).className = "dash-tab-btn w-full text-left px-3 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white flex items-center space-x-2 transition-all shadow-md";
+        }
+
+        // INVENTORY WORKSPACE TABLE POPULATOR BUILDER RENDERER
+        function rebuildQuestionInventoryTable() {
+            const containerTableBody = document.getElementById('tableBodyQuestions');
+            containerTableBody.innerHTML = '';
+
+            questionBank.forEach((q) => {
+                const trRow = document.createElement('tr');
+                trRow.className = "hover:bg-slate-800/40 transition-colors";
+                trRow.innerHTML = `
+                    <td class="p-3 font-bold text-slate-300">
+                        <span class="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-[11px] text-indigo-400">${q.subject}</span>
+                        <span class="block text-[10px] text-slate-500 mt-0.5">${q.grade}</span>
+                    </td>
+                    <td class="p-3 text-white max-w-xs md:max-w-sm truncate font-medium">${q.text}</td>
+                    <td class="p-3 font-semibold text-emerald-400 bg-emerald-950/10">${q.correct}</td>
+                    <td class="p-3 font-semibold text-rose-400 bg-rose-950/10">${q.incorrect}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="purgeQuestionItem(${q.id})" class="text-slate-500 hover:text-rose-400 px-2 py-1 transition-all" title="Delete Question Profile">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                containerTableBody.appendChild(trRow);
+            });
+        }
+
+        function purgeQuestionItem(id) {
+            questionBank = questionBank.filter(item => item.id !== id);
+            rebuildQuestionInventoryTable();
+        }
+
+        // RECONSTRUCT ANALYTICS ROWS FROM SESSION ACTIVITY MEMORY PIPELINE LOGS
+        function regenerateReportsDashboardRows() {
+            const container = document.getElementById('containerReportRows');
+            
+            if (analyticsReportsLog.length === 0) {
+                container.innerHTML = `<div class="p-4 text-center text-slate-500 italic">No historical student session records captured yet. Complete a gameplay cycle to view logs here!</div>`;
+                return;
+            }
+
+            // Calculate metrics running calculations arrays
+            document.getElementById('repTotalRuns').innerText = analyticsReportsLog.length;
+            
+            let totalSumScores = 0;
+            let aggregateSumAccuracy = 0;
+            container.innerHTML = '';
+
+            analyticsReportsLog.forEach(row => {
+                totalSumScores += row.score;
+                aggregateSumAccuracy += parseInt(row.accuracy);
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "grid grid-cols-5 p-3 items-center hover:bg-slate-800/50 transition-colors border-b border-slate-800 text-slate-300";
+                itemDiv.innerHTML = `
+                    <div class="font-mono text-slate-400 text-[11px]">${row.timestamp}</div>
+                    <div class="font-game text-yellow-400 text-sm">${row.score}</div>
+                    <div class="font-bold text-emerald-400">${row.accuracy}</div>
+                    <div class="text-slate-400 font-mono text-[11px]">${row.breakdown}</div>
+                    <div class="truncate text-xs font-semibold text-slate-200">${row.rank}</div>
+                `;
+                container.appendChild(itemDiv);
+            });
+
+            document.getElementById('repAvgScore').innerText = Math.round(totalSumScores / analyticsReportsLog.length);
+            document.getElementById('repAvgAccuracy').innerText = `${Math.round(aggregateSumAccuracy / analyticsReportsLog.length)}%`;
+        }
+
+        // CSV DATA STRING FILE PARSER INTEGRATION ROUTINES
+        function handleCSVImport(event) {
+            const selectedFile = event.target.files[0];
+            if (!selectedFile) return;
+
+            const fileReaderInstance = new FileReader();
+            fileReaderInstance.onload = function(e) {
+                const textContents = e.target.result;
+                const linesArray = textContents.split(/\r?\n/);
+                
+                let parsedItemsCount = 0;
+                
+                // Parse lines skipped index line indices
+                for (let i = 1; i < linesArray.length; i++) {
+                    const cleanLine = linesArray[i].trim();
+                    if (!cleanLine) continue;
+
+                    // Standard comma split sequence evaluation logic algorithms rules configurations
+                    const columns = cleanLine.split(',');
+                    if (columns.length >= 4) {
+                        const newPromptObject = {
+                            id: Date.now() + i,
+                            subject: columns[0].replace(/^["']|["']$/g, '').trim() || "General Knowledge",
+                            grade: "Grade 4-6",
+                            text: columns[1].replace(/^["']|["']$/g, '').trim(),
+                            correct: columns[2].replace(/^["']|["']$/g, '').trim(),
+                            incorrect: columns[3].replace(/^["']|["']$/g, '').trim()
+                        };
+                        questionBank.push(newPromptObject);
+                        parsedItemsCount++;
+                    }
+                }
+                
+                alert(`CSV processing operations finalized successfully! Injected ${parsedItemsCount} academic prompt records into active inventories.`);
+                rebuildQuestionInventoryTable();
+                event.target.value = ''; // Flush upload elements target buffers
+            };
+            fileReaderInstance.readAsText(selectedFile);
+        }
+
+        // MODAL MANAGEMENT CONTROLLERS
+        function openQuestionModal() { document.getElementById('modalQuestion').classList.remove('hidden'); }
+        function closeQuestionModal() { document.getElementById('modalQuestion').classList.add('hidden'); document.getElementById('formNewQuestion').reset(); }
+
+        function saveCustomQuestion(event) {
+            event.preventDefault();
+            const newItem = {
+                id: Date.now(),
+                subject: document.getElementById('mqSubject').value,
+                grade: document.getElementById('mqGrade').value,
+                text: document.getElementById('mqText').value,
+                correct: document.getElementById('mqCorrect').value,
+                incorrect: document.getElementById('mqIncorrect').value
+            };
+            questionBank.push(newItem);
+            rebuildQuestionInventoryTable();
+            closeQuestionModal();
+        }
+
+        // INTERNAL RESPONSIVE DYNAMIC CANVAS RESOLUTION SCALER
+        function alignCanvasDimenBounds() {
+            const parentElementWidth = canvas.parentElement.clientWidth;
+            const parentElementHeight = canvas.parentElement.clientHeight;
+            
+            // Lock dimensions onto uniform baseline aspect ratio limits coordinate sets
+            canvas.width = parentElementWidth || 1024;
+            canvas.height = parentElementHeight || 576;
+        }
+
+        // WINDOW SCREEN ROUTERS VISIBILITY HANDLERS
+        document.getElementById('btnNavGame').addEventListener('click', () => {
+            document.getElementById('viewDashboard').classList.add('hidden');
+            document.getElementById('viewGame').classList.remove('hidden');
+            alignCanvasDimenBounds();
+        });
+
+        document.getElementById('btnNavDash').addEventListener('click', () => {
+            // Halt running game engine frames loop safely if transitioning to configurations workspace
+            if(gameState.isGameRunning) {
+                executeSessionTerminationRoutine();
+            }
+            document.getElementById('viewGame').classList.add('hidden');
+            document.getElementById('viewDashboard').classList.remove('hidden');
+        });
+
+        document.getElementById('btnStartGame').addEventListener('click', launchActiveGameplayCycle);
+        document.getElementById('btnRetryGame').addEventListener('click', () => {
+            document.getElementById('panelGameOver').classList.add('hidden');
+            document.getElementById('panelWelcome').classList.remove('hidden');
+            launchActiveGameplayCycle();
+        });
+
+        // HOOK CANVAS USER INTERFACE EVENTS TO DETECT MOUSE CLICK OR TOUCH GESTURES
+        canvas.addEventListener('mousedown', handleBoardStrike);
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Arrest screen scrolling bounces during touch interaction cycles
+            handleBoardStrike(e);
+        }, { passive: false });
+
+        window.addEventListener('resize', alignCanvasDimenBounds);
+
+        // INITIAL APPLICATION LOAD ENTRYSCRIPT INVOCATIONS
+        window.addEventListener('DOMContentLoaded', () => {
+            alignCanvasDimenBounds();
+            rebuildQuestionInventoryTable();
+            setDifficulty('medium');
+        });
+    </script>
+
+    <!-- CUSTOM MINI ELEMENT INJECTION LOGIC FOR SPARK COMPONENT REPLICA COMPLIANCE -->
+    <script>
+        // Declarative Custom Components Render Wrapper Logic Modules
+        class AccordionComponent extends HTMLElement {
+            connectedCallback() {
+                this.className = "block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden mt-4 shadow-md";
+            }
+        }
+        class AccordionItemComponent extends HTMLElement {
+            connectedCallback() {
+                const title = this.getAttribute('title') || "Details View Profile";
+                const contentHtml = this.innerHTML;
+                this.innerHTML = `
+                    <details class="group" open>
+                        <summary class="flex justify-between items-center font-bold text-xs uppercase tracking-wider text-slate-300 p-4 cursor-pointer hover:bg-slate-800/40 select-none list-none">
+                            <span><i class="fa-solid fa-circle-nodes text-emerald-500 mr-2"></i>${title}</span>
+                            <span class="transition group-open:rotate-180 text-slate-500"><i class="fa-solid fa-chevron-down"></i></span>
+                        </summary>
+                        <div class="p-4 border-t border-slate-800 bg-slate-950/40 leading-relaxed text-xs text-slate-400 space-y-2">
+                            ${contentHtml}
+                        </div>
+                    </details>
+                `;
+            }
+        }
+        customElements.define('accordion-component', AccordionComponent);
+        customElements.define('accordion-item', AccordionItemComponent);
+        
+        // Aliased naming normalizations to parse components safely
+        document.querySelectorAll('Accordion').forEach(e => { const n = document.createElement('accordion-component'); n.innerHTML = e.innerHTML; e.replaceWith(n); });
+        document.querySelectorAll('AccordionItem').forEach(e => { const n = document.createElement('accordion-item'); n.setAttribute('title', e.getAttribute('title')); n.innerHTML = e.innerHTML; e.replaceWith(n); });
+    </script>
+</body>
+</html>
